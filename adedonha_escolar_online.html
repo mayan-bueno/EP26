@@ -1,0 +1,2193 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Adedonha Escolar Online - Stop Multiplayer</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Fontes lúdicas e legíveis para Ensino Fundamental -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@500;600;700;800;900&display=swap" rel="stylesheet">
+    <!-- Tone.js para efeitos sonoros suaves sem arquivos externos -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <style>
+        body {
+            font-family: 'Nunito', sans-serif;
+            background-color: #f0f9ff;
+            background-image: radial-gradient(#bae6fd 1.5px, transparent 1.5px);
+            background-size: 24px 24px;
+            color: #1e293b;
+            overflow-x: hidden;
+        }
+        h1, h2, h3, .font-display {
+            font-family: 'Fredoka', sans-serif;
+        }
+        .btn-3d {
+            transition: all 0.12s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 5px 0 rgba(0, 0, 0, 0.2);
+        }
+        .btn-3d:active:not(:disabled) {
+            transform: translateY(4px);
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.2);
+        }
+        .btn-3d:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+            box-shadow: none;
+            transform: translateY(2px);
+        }
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+        .animate-float {
+            animation: floatSlow 3s ease-in-out infinite;
+        }
+        @keyframes popIn {
+            0% { transform: scale(0.85); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop {
+            animation: popIn 0.25s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+        /* Barra de rolagem estilizada */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #e0f2fe;
+            border-radius: 999px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #38bdf8;
+            border-radius: 999px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Notificação Toast Customizada (Substitui alert/confirm) -->
+    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Modal de Confirmação Customizado -->
+    <div id="confirm-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border-4 border-sky-200 animate-pop">
+            <div class="flex items-center gap-3 mb-3">
+                <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center text-2xl shrink-0">⚠️</div>
+                <h3 id="confirm-title" class="text-xl font-bold text-slate-800">Confirmar ação</h3>
+            </div>
+            <p id="confirm-message" class="text-slate-600 font-semibold mb-6 leading-relaxed"></p>
+            <div class="flex gap-3 justify-end">
+                <button id="confirm-cancel-btn" class="px-5 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold transition">Cancelar</button>
+                <button id="confirm-ok-btn" class="btn-3d px-5 py-2.5 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white font-bold">Confirmar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Configuração Firebase (Caso publicado fora deste ambiente sem variáveis injetadas) -->
+    <div id="firebase-setup-modal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border-4 border-indigo-200 animate-pop">
+            <h3 class="text-2xl font-bold text-indigo-700 mb-2">⚙️ Configurar Banco em Tempo Real</h3>
+            <p class="text-sm text-slate-600 mb-4 font-semibold">
+                Para publicar este site na internet (Vercel, Netlify, GitHub Pages) e jogar em vários celulares/computadores ao mesmo tempo, cole abaixo o objeto <code class="bg-slate-100 px-1.5 py-0.5 rounded text-indigo-600">firebaseConfig</code> do seu projeto gratuito no Firebase:
+            </p>
+            <textarea id="firebase-config-input" rows="6" placeholder='{"apiKey": "...", "authDomain": "...", "projectId": "...", ...}' class="w-full p-3 rounded-2xl border-2 border-slate-200 focus:border-indigo-500 outline-none font-mono text-xs mb-4 bg-slate-50"></textarea>
+            <div class="flex flex-wrap gap-2 justify-between items-center">
+                <button id="close-fb-modal-btn" class="px-4 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm">Fechar</button>
+                <button id="save-fb-config-btn" class="btn-3d px-5 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm">Conectar Firebase</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Cabeçalho Global -->
+    <header class="bg-white/90 backdrop-blur-md border-b-4 border-sky-200 sticky top-0 z-30 shadow-sm">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-400 via-orange-500 to-rose-500 flex items-center justify-center text-white font-display font-bold text-2xl shadow-md rotate-3">
+                    A
+                </div>
+                <div>
+                    <h1 class="text-xl sm:text-2xl font-bold bg-gradient-to-r from-sky-600 via-indigo-600 to-purple-600 bg-clip-text text-transparent leading-none">
+                        Adedonha Escolar
+                    </h1>
+                    <p id="header-subtitle" class="text-xs font-bold text-slate-500 mt-0.5">Stop Multiplayer em Sala de Aula</p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 sm:gap-3">
+                <!-- Badge da Sala Atual -->
+                <div id="room-badge" class="hidden items-center gap-2 bg-indigo-50 border-2 border-indigo-200 px-3 py-1.5 rounded-2xl">
+                    <span class="text-xs font-extrabold text-indigo-500 uppercase">Sala:</span>
+                    <span id="header-room-code" class="font-display font-bold text-indigo-700 tracking-wider text-base">----</span>
+                    <button id="header-copy-link-btn" title="Copiar link da sala" class="ml-1 p-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1 transition">
+                        <span>🔗</span>
+                        <span class="hidden sm:inline">Copiar Link</span>
+                    </button>
+                </div>
+
+                <!-- Botão de Som -->
+                <button id="toggle-sound-btn" title="Ativar/Desativar sons" class="p-2.5 rounded-2xl bg-sky-50 hover:bg-sky-100 border-2 border-sky-200 text-sky-700 font-bold text-lg transition">
+                    🔊
+                </button>
+
+                <!-- Botão Sair da Sala -->
+                <button id="leave-room-btn" class="hidden px-3 py-2 rounded-2xl bg-rose-50 hover:bg-rose-100 border-2 border-rose-200 text-rose-600 font-bold text-xs sm:text-sm transition">
+                    Sair
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Conteúdo Principal Dinâmico -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-6 flex flex-col">
+
+        <!-- TELA 0: Carregando Conexão -->
+        <section id="view-loading" class="flex-1 flex flex-col items-center justify-center text-center py-12">
+            <div class="w-16 h-16 border-4 border-sky-200 border-t-sky-600 rounded-full animate-spin mb-4"></div>
+            <h2 class="text-2xl font-bold text-slate-700">Preparando a sala de aula...</h2>
+            <p class="text-slate-500 font-semibold mt-1">Conectando ao servidor em tempo real</p>
+        </section>
+
+        <!-- TELA 1: Tela Inicial (Criar Sala ou Entrar na Sala) -->
+        <section id="view-home" class="hidden flex-1 flex flex-col justify-center py-4 animate-pop">
+            <div class="text-center max-w-2xl mx-auto mb-8">
+                <span class="inline-block px-4 py-1.5 rounded-full bg-amber-100 border-2 border-amber-300 text-amber-800 font-extrabold text-xs sm:text-sm uppercase tracking-wider mb-3">
+                    🎲 Jogo Educativo em Tempo Real
+                </span>
+                <h2 class="text-3xl sm:text-5xl font-bold text-slate-800 mb-3 leading-tight">
+                    Vamos jogar <span class="text-sky-600">Adedonha</span> com a turma!
+                </h2>
+                <p class="text-slate-600 font-semibold text-base sm:text-lg">
+                    Sorteie a letra na roleta, preencha as 7 categorias em 2 minutos e aperte <strong class="text-rose-600">STOP!</strong>
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 max-w-4xl mx-auto w-full">
+                <!-- Card Aluno / Participante -->
+                <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-xl border-4 border-sky-300 flex flex-col justify-between relative overflow-hidden">
+                    <div class="absolute -top-6 -right-6 w-24 h-24 bg-sky-100 rounded-full opacity-70 pointer-events-none"></div>
+                    <div>
+                        <div class="flex items-center gap-3 mb-4">
+                            <div class="w-14 h-14 rounded-2xl bg-sky-500 text-white flex items-center justify-center text-3xl shadow-md">
+                                🎒
+                            </div>
+                            <div>
+                                <span class="text-xs font-extrabold uppercase tracking-wider text-sky-600">Área do Aluno</span>
+                                <h3 class="text-2xl font-bold text-slate-800">Entrar na Sala</h3>
+                            </div>
+                        </div>
+                        <p class="text-slate-600 font-semibold text-sm mb-5">
+                            Digite seu nome e o código informado pela professora para solicitar entrada no jogo.
+                        </p>
+
+                        <form id="join-room-form" class="space-y-4">
+                            <div>
+                                <label for="student-name-input" class="block text-sm font-extrabold text-slate-700 mb-1">Seu Nome:</label>
+                                <input id="student-name-input" type="text" maxlength="25" required placeholder="Ex: Lucas, Maria Clara..."
+                                    class="w-full px-4 py-3.5 rounded-2xl border-3 border-slate-200 focus:border-sky-500 focus:ring-4 focus:ring-sky-100 outline-none font-bold text-lg text-slate-800 bg-slate-50 transition">
+                            </div>
+                            <div>
+                                <label for="room-code-input" class="block text-sm font-extrabold text-slate-700 mb-1">Código da Sala:</label>
+                                <input id="room-code-input" type="text" maxlength="6" required placeholder="Ex: ABC12"
+                                    class="w-full px-4 py-3.5 rounded-2xl border-3 border-slate-200 focus:border-sky-500 focus:ring-4 focus:ring-sky-100 outline-none font-display font-bold text-2xl uppercase tracking-widest text-center text-sky-700 bg-slate-50 transition">
+                            </div>
+                            <button type="submit" id="join-room-btn" class="btn-3d w-full py-4 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white font-display font-bold text-xl tracking-wide flex items-center justify-center gap-2 mt-2">
+                                <span>🙋‍♂️</span>
+                                <span>Solicitar Acesso</span>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Card Professora / Anfitriã -->
+                <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-xl border-4 border-purple-300 flex flex-col justify-between relative overflow-hidden">
+                    <div class="absolute -top-6 -right-6 w-24 h-24 bg-purple-100 rounded-full opacity-70 pointer-events-none"></div>
+                    <div>
+                        <div class="flex items-center gap-3 mb-4">
+                            <div class="w-14 h-14 rounded-2xl bg-purple-600 text-white flex items-center justify-center text-3xl shadow-md">
+                                👩‍🏫
+                            </div>
+                            <div>
+                                <span class="text-xs font-extrabold uppercase tracking-wider text-purple-600">Área da Anfitriã</span>
+                                <h3 class="text-2xl font-bold text-slate-800">Criar Nova Sala</h3>
+                            </div>
+                        </div>
+                        <p class="text-slate-600 font-semibold text-sm mb-5">
+                            Gere o código e o link da turma, libere os alunos, gire a roleta das letras e avalie as respostas.
+                        </p>
+
+                        <form id="create-room-form" class="space-y-4">
+                            <div>
+                                <label for="teacher-name-input" class="block text-sm font-extrabold text-slate-700 mb-1">Nome da Professora:</label>
+                                <input id="teacher-name-input" type="text" maxlength="30" required value="Professora Mayan"
+                                    class="w-full px-4 py-3.5 rounded-2xl border-3 border-slate-200 focus:border-purple-500 focus:ring-4 focus:ring-purple-100 outline-none font-bold text-lg text-slate-800 bg-slate-50 transition">
+                            </div>
+                            <div class="bg-purple-50 rounded-2xl p-3.5 border-2 border-purple-100 text-xs font-bold text-purple-800 space-y-1">
+                                <p>✨ Você controla o sorteio das letras e o início das rodadas.</p>
+                                <p>🔒 Somente você visualiza as respostas dos alunos para pontuar.</p>
+                            </div>
+                            <button type="submit" id="create-room-btn" class="btn-3d w-full py-4 rounded-2xl bg-purple-600 hover:bg-purple-700 text-white font-display font-bold text-xl tracking-wide flex items-center justify-center gap-2 mt-2">
+                                <span>✨</span>
+                                <span>Criar Sala da Turma</span>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Rodapé informativo / Botão de config Firebase externo -->
+            <div class="mt-8 text-center">
+                <button id="open-fb-modal-btn" class="text-xs font-bold text-slate-400 hover:text-indigo-600 underline transition">
+                    ⚙️ Configurar chave Firebase própria (para publicação externa)
+                </button>
+            </div>
+        </section>
+
+        <!-- TELA 2: Sala de Espera do Aluno (Pendente / Recusado / Aprovado aguardando início) -->
+        <section id="view-student-lobby" class="hidden flex-1 flex flex-col items-center justify-center py-6 animate-pop">
+            <div class="bg-white rounded-3xl p-6 sm:p-10 shadow-xl border-4 border-sky-300 max-w-xl w-full text-center">
+                <!-- Estado Pendente -->
+                <div id="student-pending-box">
+                    <div class="w-20 h-20 rounded-3xl bg-amber-100 text-amber-500 flex items-center justify-center text-4xl mx-auto mb-4 animate-float">
+                        ⏳
+                    </div>
+                    <h2 class="text-2xl sm:text-3xl font-bold text-slate-800 mb-2">
+                        Olá, <span id="lobby-student-name" class="text-sky-600">Aluno</span>!
+                    </h2>
+                    <p class="text-slate-600 font-bold text-base sm:text-lg mb-6">
+                        Aguardando <span id="lobby-teacher-name" class="text-purple-600">a professora</span> liberar sua entrada na sala...
+                    </p>
+                    <div class="inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-amber-50 border-2 border-amber-200 text-amber-800 font-bold text-sm">
+                        <span class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-ping"></span>
+                        Solicitação enviada com sucesso
+                    </div>
+                </div>
+
+                <!-- Estado Recusado -->
+                <div id="student-rejected-box" class="hidden">
+                    <div class="w-20 h-20 rounded-3xl bg-rose-100 text-rose-500 flex items-center justify-center text-4xl mx-auto mb-4">
+                        🚫
+                    </div>
+                    <h2 class="text-2xl font-bold text-rose-600 mb-2">Acesso não autorizado</h2>
+                    <p class="text-slate-600 font-semibold mb-6">
+                        A professora não liberou a entrada para este nome ou sala. Verifique o código da sala e tente novamente.
+                    </p>
+                    <button id="back-to-home-btn" class="btn-3d px-6 py-3 rounded-2xl bg-sky-500 text-white font-bold">
+                        Voltar ao Início
+                    </button>
+                </div>
+
+                <!-- Estado Aprovado (Aguardando Roleta / Início) -->
+                <div id="student-approved-box" class="hidden">
+                    <div class="w-20 h-20 rounded-3xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-4xl mx-auto mb-4 animate-float">
+                        🎉
+                    </div>
+                    <span class="inline-block px-3 py-1 rounded-full bg-emerald-100 text-emerald-700 font-extrabold text-xs uppercase mb-2">
+                        Você está na sala!
+                    </span>
+                    <h2 class="text-2xl sm:text-3xl font-bold text-slate-800 mb-2">
+                        Tudo pronto, <span id="approved-student-name" class="text-emerald-600">Aluno</span>!
+                    </h2>
+                    <p id="student-wait-message" class="text-slate-600 font-semibold text-base mb-6">
+                        Aguarde <strong class="text-purple-600" id="approved-teacher-name">a professora</strong> girar a roleta e sortear a letra da rodada!
+                    </p>
+
+                    <!-- Animação sincronizada quando a professora gira a roleta -->
+                    <div id="student-spinning-indicator" class="hidden mb-6 p-5 rounded-3xl bg-gradient-to-r from-purple-500 to-indigo-600 text-white shadow-lg">
+                        <p class="text-sm font-extrabold uppercase tracking-wider mb-1">🎡 A roleta está girando!</p>
+                        <div id="student-spinning-letter" class="font-display text-6xl font-bold my-2">?</div>
+                        <p class="text-xs font-semibold text-purple-100">Prepare seus dedos para digitar!</p>
+                    </div>
+
+                    <!-- Lista de colegas na sala -->
+                    <div class="bg-slate-50 rounded-2xl p-4 border-2 border-slate-200 text-left">
+                        <p class="text-xs font-extrabold uppercase text-slate-500 mb-2">
+                            Turma conectada (<span id="student-lobby-count">0</span>):
+                        </p>
+                        <div id="student-lobby-peers" class="flex flex-wrap gap-2"></div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TELA 3: Painel da Professora (Lobby, Aprovações & Roleta) -->
+        <section id="view-teacher-lobby" class="hidden flex-1 flex flex-col gap-6 animate-pop">
+            <!-- Banner de Convite da Sala -->
+            <div class="bg-gradient-to-r from-purple-600 via-indigo-600 to-sky-600 rounded-3xl p-5 sm:p-6 text-white shadow-lg flex flex-col md:flex-row items-center justify-between gap-4">
+                <div>
+                    <span class="inline-block px-3 py-1 rounded-full bg-white/20 text-xs font-extrabold uppercase tracking-wider mb-1">
+                        Sala de <span id="banner-teacher-name">Professora Mayan</span>
+                    </span>
+                    <h2 class="text-2xl sm:text-3xl font-bold">Convide os alunos para entrar!</h2>
+                    <p class="text-sm text-indigo-100 font-semibold mt-1">
+                        Compartilhe o link direto ou peça para digitarem o código da sala na tela inicial.
+                    </p>
+                </div>
+                <div class="flex flex-col sm:flex-row items-center gap-3 bg-white/15 backdrop-blur-sm p-3.5 rounded-2xl border border-white/25 w-full md:w-auto justify-between">
+                    <div class="text-center sm:text-left px-2">
+                        <span class="block text-[11px] font-extrabold uppercase text-indigo-200">Código da Sala</span>
+                        <span id="lobby-room-code-display" class="font-display text-3xl sm:text-4xl font-bold tracking-widest">-----</span>
+                    </div>
+                    <button id="lobby-copy-link-btn" class="btn-3d px-5 py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-900 font-extrabold text-sm flex items-center gap-2 shrink-0">
+                        <span>📋</span>
+                        <span>Copiar Link da Sala</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <!-- Coluna Esquerda: Gestão de Alunos (Solicitações e Aprovados) -->
+                <div class="lg:col-span-7 flex flex-col gap-6">
+                    <!-- Solicitações Pendentes -->
+                    <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-md border-4 border-amber-200">
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                            <div class="flex items-center gap-2">
+                                <span class="text-2xl">🔔</span>
+                                <h3 class="text-xl font-bold text-slate-800">
+                                    Solicitações de Entrada
+                                    <span id="pending-count-badge" class="ml-1 px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-700 text-sm font-extrabold">0</span>
+                                </h3>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <label class="inline-flex items-center gap-2 cursor-pointer bg-slate-100 px-3 py-1.5 rounded-xl border border-slate-200">
+                                    <input type="checkbox" id="auto-approve-toggle" class="w-4 h-4 accent-purple-600 rounded">
+                                    <span class="text-xs font-extrabold text-slate-700">Entrada Automática</span>
+                                </label>
+                                <button id="approve-all-btn" class="hidden px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs shadow-sm transition">
+                                    ✓ Aprovar Todos
+                                </button>
+                            </div>
+                        </div>
+
+                        <div id="pending-students-list" class="space-y-2.5 max-h-60 overflow-y-auto pr-1">
+                            <p class="text-sm text-slate-400 font-semibold italic py-4 text-center">
+                                Nenhuma solicitação pendente no momento...
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Alunos Aprovados na Sala -->
+                    <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-md border-4 border-emerald-200 flex-1">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="flex items-center gap-2">
+                                <span class="text-2xl">🎓</span>
+                                <h3 class="text-xl font-bold text-slate-800">
+                                    Alunos na Sala
+                                    <span id="approved-count-badge" class="ml-1 px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-sm font-extrabold">0</span>
+                                </h3>
+                            </div>
+                            <span class="text-xs font-bold text-slate-400">Rodada <span id="teacher-lobby-round-num">1</span></span>
+                        </div>
+
+                        <div id="approved-students-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-72 overflow-y-auto pr-1">
+                            <p class="text-sm text-slate-400 font-semibold italic py-6 text-center col-span-full">
+                                Aguardando alunos entrarem na sala...
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Coluna Direita: Roleta Interativa das Letras -->
+                <div class="lg:col-span-5 bg-white rounded-3xl p-6 shadow-md border-4 border-purple-200 flex flex-col items-center justify-between text-center">
+                    <div class="w-full">
+                        <span class="inline-block px-3 py-1 rounded-full bg-purple-100 text-purple-700 font-extrabold text-xs uppercase mb-1">
+                            Sorteio da Letra
+                        </span>
+                        <h3 class="text-2xl font-bold text-slate-800">Roleta do Alfabeto</h3>
+                        <p class="text-xs font-semibold text-slate-500 mt-1">
+                            Letras já sorteadas não se repetem nas próximas rodadas.
+                        </p>
+                    </div>
+
+                    <!-- Canvas da Roleta -->
+                    <div class="relative my-5 flex items-center justify-center">
+                        <!-- Ponteiro superior -->
+                        <div class="absolute -top-3 z-20 w-0 h-0 border-l-[14px] border-l-transparent border-r-[14px] border-r-transparent border-t-[26px] border-t-rose-600 drop-shadow-md"></div>
+                        <canvas id="roulette-canvas" width="280" height="280" class="rounded-full shadow-xl border-4 border-amber-400 bg-white max-w-full h-auto"></canvas>
+                        <!-- Centro da Roleta -->
+                        <div id="roulette-center-badge" class="absolute w-16 h-16 rounded-full bg-white border-4 border-purple-600 shadow-lg flex items-center justify-center font-display font-bold text-2xl text-purple-700">
+                            ?
+                        </div>
+                    </div>
+
+                    <!-- Letras já usadas -->
+                    <div class="w-full mb-4">
+                        <p class="text-[11px] font-extrabold uppercase text-slate-400 mb-1.5">Letras já sorteadas:</p>
+                        <div id="used-letters-list" class="flex flex-wrap justify-center gap-1.5 min-h-[28px]">
+                            <span class="text-xs text-slate-400 italic">Nenhuma ainda</span>
+                        </div>
+                    </div>
+
+                    <button id="spin-roulette-btn" class="btn-3d w-full py-4 rounded-2xl bg-gradient-to-r from-amber-400 via-orange-500 to-rose-500 hover:from-amber-500 hover:to-rose-600 text-white font-display font-bold text-xl tracking-wide flex items-center justify-center gap-2 shadow-lg">
+                        <span>🎡</span>
+                        <span>Girar Roleta e Iniciar!</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- TELA 4: Rodada em Andamento (Formulário dos Alunos + Monitoramento da Professora) -->
+        <section id="view-playing" class="hidden flex-1 flex flex-col gap-5 animate-pop">
+            <!-- Barra Superior Fixa da Rodada: Letra + Cronômetro -->
+            <div class="bg-white rounded-3xl p-4 sm:p-5 shadow-lg border-4 border-sky-300 flex flex-wrap items-center justify-between gap-4 sticky top-[72px] z-20">
+                <div class="flex items-center gap-4">
+                    <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-white flex flex-col items-center justify-center shadow-md border-2 border-amber-200">
+                        <span class="text-[10px] font-extrabold uppercase tracking-wider leading-none">Letra</span>
+                        <span id="playing-letter-display" class="font-display text-4xl sm:text-5xl font-bold leading-none mt-0.5">A</span>
+                    </div>
+                    <div>
+                        <span class="inline-block px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-700 font-extrabold text-xs uppercase">
+                            Rodada <span id="playing-round-num">1</span>
+                        </span>
+                        <h2 id="playing-role-title" class="text-lg sm:text-2xl font-bold text-slate-800 mt-0.5">
+                            Preencha rápido com a letra <span class="text-orange-600" id="playing-letter-inline">A</span>!
+                        </h2>
+                        <p class="text-xs sm:text-sm font-semibold text-slate-500">
+                            Quem terminar primeiro aperta <strong class="text-rose-600">STOP!</strong> para encerrar para todos.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Cronômetro de 2 minutos -->
+                <div id="timer-box" class="flex items-center gap-3 bg-slate-900 text-white px-5 py-3 rounded-2xl shadow-inner ml-auto sm:ml-0">
+                    <span class="text-2xl">⏱️</span>
+                    <div>
+                        <span class="block text-[10px] font-extrabold uppercase text-slate-400">Tempo Restante</span>
+                        <span id="timer-display" class="font-display text-3xl sm:text-4xl font-bold tracking-wider text-emerald-400">02:00</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Visão do ALUNO: Os 7 Campos Obrigatórios + Botão STOP! -->
+            <div id="student-play-area" class="hidden flex-1 flex flex-col">
+                <form id="adedonha-form" class="bg-white rounded-3xl p-5 sm:p-8 shadow-xl border-4 border-indigo-200 space-y-5">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+                        <!-- 1. Nome -->
+                        <div class="bg-sky-50/70 p-4 rounded-2xl border-2 border-sky-200 focus-within:border-sky-500 focus-within:bg-white transition">
+                            <label for="field-nome" class="flex items-center gap-2 text-base font-extrabold text-sky-900 mb-1.5">
+                                <span class="text-xl">🧑</span> 1. Nome
+                            </label>
+                            <input id="field-nome" data-category="nome" type="text" autocomplete="off" placeholder="Digite um nome..."
+                                class="adedonha-input w-full px-4 py-3 rounded-xl border-2 border-sky-200 focus:border-sky-500 outline-none font-bold text-lg text-slate-800 bg-white">
+                        </div>
+
+                        <!-- 2. Animal -->
+                        <div class="bg-emerald-50/70 p-4 rounded-2xl border-2 border-emerald-200 focus-within:border-emerald-500 focus-within:bg-white transition">
+                            <label for="field-animal" class="flex items-center gap-2 text-base font-extrabold text-emerald-900 mb-1.5">
+                                <span class="text-xl">🦁</span> 2. Animal
+                            </label>
+                            <input id="field-animal" data-category="animal" type="text" autocomplete="off" placeholder="Digite um animal..."
+                                class="adedonha-input w-full px-4 py-3 rounded-xl border-2 border-emerald-200 focus:border-emerald-500 outline-none font-bold text-lg text-slate-800 bg-white">
+                        </div>
+
+                        <!-- 3. Cidade / Estado / País -->
+                        <div class="bg-amber-50/70 p-4 rounded-2xl border-2 border-amber-200 focus-within:border-amber-500 focus-within:bg-white transition">
+                            <label for="field-lugar" class="flex items-center gap-2 text-base font-extrabold text-amber-900 mb-1.5">
+                                <span class="text-xl">🌍</span> 3. Cidade / Estado / País
+                            </label>
+                            <input id="field-lugar" data-category="lugar" type="text" autocomplete="off" placeholder="Digite um lugar..."
+                                class="adedonha-input w-full px-4 py-3 rounded-xl border-2 border-amber-200 focus:border-amber-500 outline-none font-bold text-lg text-slate-800 bg-white">
+                        </div>
+
+                        <!-- 4. Comida -->
+                        <div class="bg-rose-50/70 p-4 rounded-2xl border-2 border-rose-200 focus-within:border-rose-500 focus-within:bg-white transition">
+                            <label for="field-comida" class="flex items-center gap-2 text-base font-extrabold text-rose-900 mb-1.5">
+                                <span class="text-xl">🍎</span> 4. Comida
+                            </label>
+                            <input id="field-comida" data-category="comida" type="text" autocomplete="off" placeholder="Digite uma comida..."
+                                class="adedonha-input w-full px-4 py-3 rounded-xl border-2 border-rose-200 focus:border-rose-500 outline-none font-bold text-lg text-slate-800 bg-white">
+                        </div>
+
+                        <!-- 5. Objeto -->
+                        <div class="bg-purple-50/70 p-4 rounded-2xl border-2 border-purple-200 focus-within:border-purple-500 focus-within:bg-white transition">
+                            <label for="field-objeto" class="flex items-center gap-2 text-base font-extrabold text-purple-900 mb-1.5">
+                                <span class="text-xl">🧸</span> 5. Objeto
+                            </label>
+                            <input id="field-objeto" data-category="objeto" type="text" autocomplete="off" placeholder="Digite um objeto..."
+                                class="adedonha-input w-full px-4 py-3 rounded-xl border-2 border-purple-200 focus:border-purple-500 outline-none font-bold text-lg text-slate-800 bg-white">
+                        </div>
+
+                        <!-- 6. Profissão -->
+                        <div class="bg-indigo-50/70 p-4 rounded-2xl border-2 border-indigo-200 focus-within:border-indigo-500 focus-within:bg-white transition">
+                            <label for="field-profissao" class="flex items-center gap-2 text-base font-extrabold text-indigo-900 mb-1.5">
+                                <span class="text-xl">👩‍⚕️</span> 6. Profissão
+                            </label>
+                            <input id="field-profissao" data-category="profissao" type="text" autocomplete="off" placeholder="Digite uma profissão..."
+                                class="adedonha-input w-full px-4 py-3 rounded-xl border-2 border-indigo-200 focus:border-indigo-500 outline-none font-bold text-lg text-slate-800 bg-white">
+                        </div>
+
+                        <!-- 7. O que tem na escola -->
+                        <div class="md:col-span-2 bg-teal-50/70 p-4 rounded-2xl border-2 border-teal-200 focus-within:border-teal-500 focus-within:bg-white transition">
+                            <label for="field-escola" class="flex items-center gap-2 text-base font-extrabold text-teal-900 mb-1.5">
+                                <span class="text-xl">🏫</span> 7. O que tem na escola
+                            </label>
+                            <input id="field-escola" data-category="escola" type="text" autocomplete="off" placeholder="Digite algo que tem na escola..."
+                                class="adedonha-input w-full px-4 py-3 rounded-xl border-2 border-teal-200 focus:border-teal-500 outline-none font-bold text-lg text-slate-800 bg-white">
+                        </div>
+                    </div>
+
+                    <!-- Botão Gigante STOP! -->
+                    <div class="pt-3">
+                        <button type="button" id="stop-round-btn" class="btn-3d w-full py-5 rounded-3xl bg-gradient-to-r from-rose-500 via-red-600 to-rose-600 hover:from-rose-600 hover:to-red-700 text-white font-display font-bold text-3xl sm:text-4xl tracking-wider shadow-xl flex items-center justify-center gap-3 border-4 border-rose-300">
+                            <span>✋</span>
+                            <span>STOP!</span>
+                        </button>
+                        <p class="text-center text-xs font-bold text-slate-400 mt-2">
+                            Preencha todos os campos antes de apertar STOP! Ao apertar, a rodada termina para toda a turma.
+                        </p>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Visão da PROFESSORA durante a rodada: Acompanhamento ao vivo -->
+            <div id="teacher-play-area" class="hidden flex-1 flex flex-col items-center justify-center bg-white rounded-3xl p-6 sm:p-10 shadow-xl border-4 border-purple-200 text-center">
+                <div class="w-20 h-20 rounded-3xl bg-purple-100 text-purple-600 flex items-center justify-center text-4xl mb-4 animate-float">
+                    ✍️
+                </div>
+                <h3 class="text-2xl sm:text-3xl font-bold text-slate-800 mb-2">
+                    Os alunos estão respondendo!
+                </h3>
+                <p class="text-slate-600 font-semibold max-w-lg mb-6">
+                    Assim que algum aluno apertar <strong class="text-rose-600">STOP!</strong> ou o cronômetro de 2 minutos chegar a zero, todas as respostas aparecerão na sua tela para correção.
+                </p>
+
+                <div class="w-full max-w-md bg-slate-50 rounded-2xl p-4 border-2 border-slate-200 mb-6">
+                    <p class="text-xs font-extrabold uppercase text-slate-500 mb-2">
+                        Participantes jogando (<span id="playing-students-count">0</span>):
+                    </p>
+                    <div id="playing-students-badges" class="flex flex-wrap justify-center gap-2"></div>
+                </div>
+
+                <button id="teacher-force-stop-btn" class="btn-3d px-6 py-3.5 rounded-2xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-base flex items-center gap-2">
+                    <span>🛑</span>
+                    <span>Encerrar Rodada Agora (STOP da Professora)</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- TELA 5: Correção Exclusiva da Professora / Tela de Espera dos Alunos -->
+        <section id="view-grading" class="hidden flex-1 flex flex-col gap-6 animate-pop">
+            <!-- Visão do ALUNO: Privacidade total (Não vê respostas dos colegas) -->
+            <div id="student-grading-wait" class="hidden flex-1 flex flex-col items-center justify-center py-8">
+                <div class="bg-white rounded-3xl p-6 sm:p-10 shadow-xl border-4 border-amber-300 max-w-xl w-full text-center">
+                    <div class="w-20 h-20 rounded-3xl bg-rose-100 text-rose-600 flex items-center justify-center text-4xl mx-auto mb-4">
+                        🛑
+                    </div>
+                    <span id="stop-caller-badge" class="inline-block px-4 py-1.5 rounded-full bg-rose-100 text-rose-700 font-extrabold text-xs sm:text-sm uppercase mb-3">
+                        STOP! Rodada Encerrada
+                    </span>
+                    <h2 class="text-2xl sm:text-3xl font-bold text-slate-800 mb-2">
+                        Suas respostas foram enviadas!
+                    </h2>
+                    <p class="text-slate-600 font-semibold text-base sm:text-lg mb-6">
+                        Aguarde <strong class="text-purple-600" id="grading-teacher-name">a professora</strong> conferir as respostas e liberar a pontuação da rodada.
+                    </p>
+
+                    <!-- Resumo apenas das PRÓPRIAS respostas do aluno -->
+                    <div class="bg-sky-50 rounded-2xl p-4 border-2 border-sky-200 text-left">
+                        <p class="text-xs font-extrabold uppercase text-sky-700 mb-2">
+                            📝 O que você respondeu (Letra <span id="my-answers-letter">A</span>):
+                        </p>
+                        <div id="my-submitted-answers-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-sm"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Visão da PROFESSORA: Painel Exclusivo de Avaliação Comparativa -->
+            <div id="teacher-grading-panel" class="hidden flex-1 flex flex-col gap-5">
+                <div class="bg-white rounded-3xl p-5 sm:p-6 shadow-md border-4 border-purple-300 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2 mb-1">
+                            <span class="px-3 py-1 rounded-full bg-purple-100 text-purple-700 font-extrabold text-xs uppercase">
+                                🔒 Área Exclusiva da Professora
+                            </span>
+                            <span id="teacher-stop-reason-badge" class="px-3 py-1 rounded-full bg-rose-100 text-rose-700 font-extrabold text-xs">
+                                Rodada encerrada
+                            </span>
+                        </div>
+                        <h2 class="text-2xl sm:text-3xl font-bold text-slate-800">
+                            Correção da Letra <span id="grading-letter-display" class="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-amber-400 text-slate-900 font-display">A</span>
+                        </h2>
+                        <p class="text-xs sm:text-sm font-semibold text-slate-500 mt-1">
+                            <strong>10 pts:</strong> Resposta válida e diferente • <strong>5 pts:</strong> Resposta igual à de outro colega • <strong>0 pts:</strong> Errada ou em branco.
+                        </p>
+                    </div>
+
+                    <button id="confirm-scores-btn" class="btn-3d px-6 py-4 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-display font-bold text-lg shadow-lg flex items-center gap-2 shrink-0 w-full md:w-auto justify-center">
+                        <span>✅</span>
+                        <span>Confirmar Pontuação</span>
+                    </button>
+                </div>
+
+                <!-- Cards por Categoria comparando os alunos lado a lado -->
+                <div id="grading-categories-container" class="space-y-5"></div>
+            </div>
+        </section>
+
+        <!-- TELA 6: Placar da Rodada, Placar Geral e Consenso para Próxima Rodada -->
+        <section id="view-scoreboard" class="hidden flex-1 flex flex-col gap-6 animate-pop">
+            <div class="bg-white rounded-3xl p-6 sm:p-8 shadow-xl border-4 border-amber-300">
+                <div class="flex flex-col sm:flex-row items-center justify-between gap-4 mb-6 pb-4 border-b-2 border-slate-100">
+                    <div>
+                        <span class="inline-block px-3 py-1 rounded-full bg-amber-100 text-amber-800 font-extrabold text-xs uppercase mb-1">
+                            🏆 Resultados • Rodada <span id="scoreboard-round-num">1</span>
+                        </span>
+                        <h2 class="text-2xl sm:text-3xl font-bold text-slate-800">Placar da Turma</h2>
+                    </div>
+
+                    <!-- Controles da Professora no Placar -->
+                    <div id="teacher-scoreboard-actions" class="hidden flex-wrap items-center gap-3">
+                        <button id="end-game-podium-btn" class="px-4 py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition">
+                            🏁 Encerrar Jogo (Pódio)
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Lista de Classificação -->
+                <div id="scoreboard-list" class="space-y-3 mb-8"></div>
+
+                <!-- Área de Consenso para Avançar para Próxima Rodada -->
+                <div class="bg-sky-50 rounded-3xl p-5 sm:p-6 border-3 border-sky-200">
+                    <!-- Visão do Aluno: Botão "Estou pronto" -->
+                    <div id="student-next-round-box" class="hidden text-center">
+                        <h3 class="text-xl font-bold text-slate-800 mb-2">Quer jogar a próxima rodada?</h3>
+                        <p class="text-sm font-semibold text-slate-600 mb-4">
+                            Um novo sorteio de letra será feito assim que todos os participantes aceitarem avançar!
+                        </p>
+                        <button id="student-ready-next-btn" class="btn-3d px-8 py-4 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white font-display font-bold text-xl flex items-center justify-center gap-2 mx-auto">
+                            <span>👍</span>
+                            <span>Estou pronto para a próxima rodada!</span>
+                        </button>
+                        <div id="student-ready-confirmed-msg" class="hidden inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-emerald-100 text-emerald-800 font-extrabold text-base">
+                            <span>✅</span>
+                            <span>Você já confirmou! Aguardando os colegas...</span>
+                        </div>
+                    </div>
+
+                    <!-- Visão da Professora: Contador de consenso + Botão Sortear Nova Letra -->
+                    <div id="teacher-next-round-box" class="hidden flex flex-col md:flex-row items-center justify-between gap-4">
+                        <div>
+                            <div class="flex items-center gap-2 mb-1">
+                                <span class="text-2xl">🤝</span>
+                                <h3 class="text-xl font-bold text-slate-800">
+                                    Prontos para próxima rodada:
+                                    <span id="ready-progress-text" class="text-sky-600 font-display">0 de 0</span>
+                                </h3>
+                            </div>
+                            <div id="ready-students-pills" class="flex flex-wrap gap-1.5 mt-2"></div>
+                        </div>
+
+                        <div class="flex flex-col sm:flex-row items-center gap-2 w-full md:w-auto">
+                            <button id="force-ready-all-btn" class="hidden px-4 py-3 rounded-2xl bg-amber-100 hover:bg-amber-200 text-amber-800 font-bold text-xs transition">
+                                Avançar mesmo assim
+                            </button>
+                            <button id="next-round-roulette-btn" disabled class="btn-3d px-6 py-4 rounded-2xl bg-purple-600 hover:bg-purple-700 text-white font-display font-bold text-lg flex items-center justify-center gap-2 w-full sm:w-auto">
+                                <span>🎡</span>
+                                <span>Sortear Nova Letra</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TELA 7: Pódio Final e Exportação do Resumo -->
+        <section id="view-podium" class="hidden flex-1 flex flex-col items-center justify-center py-6 animate-pop">
+            <div class="bg-white rounded-3xl p-6 sm:p-10 shadow-2xl border-4 border-amber-400 max-w-3xl w-full text-center relative overflow-hidden">
+                <span class="inline-block px-4 py-1.5 rounded-full bg-amber-100 text-amber-800 font-extrabold text-xs uppercase tracking-wider mb-2">
+                    🎉 Fim de Jogo • Classificação Final
+                </span>
+                <h2 class="text-3xl sm:text-5xl font-bold text-slate-800 mb-6">
+                    Pódio da Adedonha!
+                </h2>
+
+                <!-- Top 3 Pódio Visual -->
+                <div id="podium-top3-container" class="flex flex-wrap items-end justify-center gap-4 mb-8 pt-4"></div>
+
+                <!-- Lista completa final -->
+                <div id="podium-full-list" class="space-y-2 text-left max-w-xl mx-auto mb-8"></div>
+
+                <div class="flex flex-wrap items-center justify-center gap-3">
+                    <button id="download-summary-btn" class="btn-3d px-6 py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-base flex items-center gap-2">
+                        <span>📥</span>
+                        <span>Baixar Resumo do Placar (.txt)</span>
+                    </button>
+                    <button id="podium-home-btn" class="px-6 py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-base transition">
+                        Voltar ao Início
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Lógica da Aplicação e Firebase em Tempo Real -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import {
+            getFirestore, doc, setDoc, getDoc, updateDoc, onSnapshot,
+            collection, query, serverTimestamp
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // =========================================================================
+        // 1. CONFIGURAÇÃO E CONSTANTES DO JOGO
+        // =========================================================================
+        const CATEGORIES = [
+            { key: 'nome', label: 'Nome', icon: '🧑', color: 'sky' },
+            { key: 'animal', label: 'Animal', icon: '🦁', color: 'emerald' },
+            { key: 'lugar', label: 'Cidade / Estado / País', icon: '🌍', color: 'amber' },
+            { key: 'comida', label: 'Comida', icon: '🍎', color: 'rose' },
+            { key: 'objeto', label: 'Objeto', icon: '🧸', color: 'purple' },
+            { key: 'profissao', label: 'Profissão', icon: '👩‍⚕️', color: 'indigo' },
+            { key: 'escola', label: 'O que tem na escola', icon: '🏫', color: 'teal' }
+        ];
+
+        // Letras adequadas para Adedonha escolar em Português (sem K, W, Y para evitar bloqueios)
+        const ALPHABET = [
+            'A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'L',
+            'M', 'N', 'O', 'P', 'Q', 'R', 'S', 'T', 'U', 'V', 'X', 'Z'
+        ];
+
+        const ROUND_DURATION_SECONDS = 120; // 2 minutos exatos
+
+        // Estado global da sessão local
+        const state = {
+            appId: typeof __app_id !== 'undefined' ? __app_id : 'adedonha-escolar-app',
+            userId: null,
+            role: null, // 'teacher' | 'student'
+            roomCode: null,
+            playerName: '',
+            roomData: null,
+            players: {}, // map playerId -> playerObj
+            submissions: {}, // map playerId -> submissionObj
+            gradingDraft: {}, // map `${playerId}_${catKey}` -> 0 | 5 | 10
+            unsubRoom: null,
+            unsubPlayers: null,
+            unsubSubmissions: null,
+            timerInterval: null,
+            autoSubmittedRound: null,
+            soundEnabled: true,
+            isSpinningLocal: false,
+            wheelAngle: 0,
+            lastSpunRound: 0
+        };
+
+        let db = null;
+        let auth = null;
+
+        // =========================================================================
+        // 2. SISTEMA DE ÁUDIO SINTETIZADO (TONE.JS - SEM URLS EXTERNAS)
+        // =========================================================================
+        function playSound(type) {
+            if (!state.soundEnabled || typeof Tone === 'undefined') return;
+            try {
+                if (Tone.context.state !== 'running') Tone.start();
+                const synth = new Tone.Synth().toDestination();
+                synth.volume.value = -10;
+                const now = Tone.now();
+                if (type === 'tick') {
+                    synth.triggerAttackRelease('C6', '32n', now);
+                } else if (type === 'start') {
+                    synth.triggerAttackRelease('C5', '16n', now);
+                    synth.triggerAttackRelease('E5', '16n', now + 0.1);
+                    synth.triggerAttackRelease('G5', '8n', now + 0.2);
+                } else if (type === 'stop') {
+                    synth.triggerAttackRelease('A5', '16n', now);
+                    synth.triggerAttackRelease('F5', '16n', now + 0.12);
+                    synth.triggerAttackRelease('D5', '8n', now + 0.24);
+                } else if (type === 'join') {
+                    synth.triggerAttackRelease('G5', '16n', now);
+                } else if (type === 'success') {
+                    synth.triggerAttackRelease('E5', '16n', now);
+                    synth.triggerAttackRelease('C6', '8n', now + 0.12);
+                }
+            } catch (e) {
+                // Ignora bloqueio de autoplay se houver
+            }
+        }
+
+        // =========================================================================
+        // 3. UTILITÁRIOS DE UI (TOASTS, MODAIS, CLIPBOARD, NORMALIZAÇÃO)
+        // =========================================================================
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const colors = {
+                info: 'bg-sky-600 text-white border-sky-400',
+                success: 'bg-emerald-600 text-white border-emerald-400',
+                warning: 'bg-amber-500 text-slate-900 border-amber-300',
+                error: 'bg-rose-600 text-white border-rose-400'
+            };
+            const icons = { info: '💡', success: '✅', warning: '⚠️', error: '❌' };
+            const el = document.createElement('div');
+            el.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl shadow-xl border-2 font-bold text-sm animate-pop ${colors[type] || colors.info}`;
+            el.innerHTML = `<span class="text-lg">${icons[type]}</span><span>${escapeHtml(message)}</span>`;
+            container.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                el.style.transform = 'translateY(-8px)';
+                el.style.transition = 'all 0.25s ease';
+                setTimeout(() => el.remove(), 260);
+            }, 3500);
+        }
+
+        function showConfirmModal(title, message) {
+            return new Promise((resolve) => {
+                const modal = document.getElementById('confirm-modal');
+                document.getElementById('confirm-title').textContent = title;
+                document.getElementById('confirm-message').textContent = message;
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+
+                const cleanup = (result) => {
+                    modal.classList.add('hidden');
+                    modal.classList.remove('flex');
+                    document.getElementById('confirm-ok-btn').onclick = null;
+                    document.getElementById('confirm-cancel-btn').onclick = null;
+                    resolve(result);
+                };
+
+                document.getElementById('confirm-ok-btn').onclick = () => cleanup(true);
+                document.getElementById('confirm-cancel-btn').onclick = () => cleanup(false);
+            });
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        // Remove acentos e deixa minúsculo para comparar respostas iguais (ex: "Maçã" == "maca")
+        function normalizeAnswer(text) {
+            if (!text) return '';
+            return text
+                .trim()
+                .toLowerCase()
+                .normalize('NFD')
+                .replace(/[\u0300-\u036f]/g, '')
+                .replace(/\s+/g, ' ');
+        }
+
+        function startsWithLetter(text, targetLetter) {
+            const norm = normalizeAnswer(text);
+            const normLetter = normalizeAnswer(targetLetter);
+            if (!norm || !normLetter) return false;
+            return norm.startsWith(normLetter);
+        }
+
+        function generateRoomCode() {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let code = '';
+            for (let i = 0; i < 5; i++) {
+                code += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            return code;
+        }
+
+        function getShareLink(code) {
+            const url = new URL(window.location.href);
+            url.searchParams.set('sala', code);
+            return url.toString();
+        }
+
+        function copyTextToClipboard(text, successMsg = 'Link da sala copiado!') {
+            const tempInput = document.createElement('textarea');
+            tempInput.value = text;
+            tempInput.style.position = 'fixed';
+            tempInput.style.left = '-9999px';
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            try {
+                document.execCommand('copy');
+                showToast(successMsg, 'success');
+            } catch (err) {
+                showToast('Não foi possível copiar automaticamente. Código: ' + state.roomCode, 'warning');
+            }
+            document.body.removeChild(tempInput);
+        }
+
+        function switchView(viewId) {
+            const views = [
+                'view-loading', 'view-home', 'view-student-lobby',
+                'view-teacher-lobby', 'view-playing', 'view-grading',
+                'view-scoreboard', 'view-podium'
+            ];
+            views.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.classList.add('hidden');
+            });
+            const target = document.getElementById(viewId);
+            if (target) target.classList.remove('hidden');
+
+            // Atualiza visibilidade dos elementos do cabeçalho
+            const inRoom = Boolean(state.roomCode && viewId !== 'view-home' && viewId !== 'view-loading');
+            document.getElementById('room-badge').classList.toggle('hidden', !inRoom);
+            document.getElementById('room-badge').classList.toggle('flex', inRoom);
+            document.getElementById('leave-room-btn').classList.toggle('hidden', !inRoom);
+            if (inRoom) {
+                document.getElementById('header-room-code').textContent = state.roomCode;
+            }
+        }
+
+        // =========================================================================
+        // 4. INICIALIZAÇÃO DO FIREBASE (COM SUPORTE A AMBIENTE E PUBLICAÇÃO)
+        // =========================================================================
+        async function initFirebase() {
+            let firebaseConfig = null;
+
+            if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                try {
+                    firebaseConfig = JSON.parse(__firebase_config);
+                } catch (e) {
+                    console.error('Erro ao ler __firebase_config', e);
+                }
+            } else if (window.CUSTOM_FIREBASE_CONFIG) {
+                firebaseConfig = window.CUSTOM_FIREBASE_CONFIG;
+            }
+
+            if (!firebaseConfig) {
+                switchView('view-home');
+                showToast('Configure sua chave Firebase clicando no rodapé para ativar o modo online externo.', 'warning');
+                return;
+            }
+
+            try {
+                const app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+
+                state.userId = auth.currentUser?.uid || crypto.randomUUID();
+
+                // Verifica se o link já traz o parâmetro ?sala=XXXXX
+                const params = new URLSearchParams(window.location.search);
+                const roomParam = params.get('sala');
+                if (roomParam) {
+                    document.getElementById('room-code-input').value = roomParam.trim().toUpperCase().slice(0, 6);
+                    setTimeout(() => document.getElementById('student-name-input').focus(), 100);
+                }
+
+                switchView('view-home');
+            } catch (error) {
+                console.error('Falha na autenticação Firebase:', error);
+                switchView('view-home');
+                showToast('Erro ao conectar ao servidor: ' + error.message, 'error');
+            }
+        }
+
+        // Caminhos estritos exigidos pelo Firestore
+        function getRoomDocRef(code) {
+            return doc(db, 'artifacts', state.appId, 'public', 'data', `adedonha_rooms`, code);
+        }
+        function getPlayersColRef(code) {
+            return collection(db, 'artifacts', state.appId, 'public', 'data', `adedonha_players_${code}`);
+        }
+        function getPlayerDocRef(code, uid) {
+            return doc(db, 'artifacts', state.appId, 'public', 'data', `adedonha_players_${code}`, uid);
+        }
+        function getSubmissionsColRef(code) {
+            return collection(db, 'artifacts', state.appId, 'public', 'data', `adedonha_subs_${code}`);
+        }
+        function getSubmissionDocRef(code, roundNum, uid) {
+            return doc(db, 'artifacts', state.appId, 'public', 'data', `adedonha_subs_${code}`, `r${roundNum}_${uid}`);
+        }
+
+        // =========================================================================
+        // 5. CRIAÇÃO E ENTRADA NA SALA
+        // =========================================================================
+        async function handleCreateRoom(e) {
+            e.preventDefault();
+            if (!db || !state.userId) {
+                showToast('Aguarde a conexão com o servidor ou configure o Firebase.', 'warning');
+                return;
+            }
+
+            const teacherName = document.getElementById('teacher-name-input').value.trim() || 'Professora Mayan';
+            const btn = document.getElementById('create-room-btn');
+            btn.disabled = true;
+
+            try {
+                const code = generateRoomCode();
+                const roomPayload = {
+                    code,
+                    teacherId: state.userId,
+                    teacherName,
+                    status: 'lobby', // 'lobby' | 'spinning' | 'playing' | 'grading' | 'scoreboard' | 'podium'
+                    round: 1,
+                    currentLetter: '',
+                    usedLetters: [],
+                    autoApprove: false,
+                    roundEndTimeMs: 0,
+                    stopReason: '',
+                    createdAt: Date.now()
+                };
+
+                await setDoc(getRoomDocRef(code), roomPayload);
+
+                state.role = 'teacher';
+                state.roomCode = code;
+                state.playerName = teacherName;
+                state.roomData = roomPayload;
+
+                // Atualiza URL sem recarregar para facilitar compartilhamento
+                const newUrl = new URL(window.location.href);
+                newUrl.searchParams.set('sala', code);
+                window.history.replaceState({}, '', newUrl);
+
+                subscribeToRoom(code);
+                playSound('success');
+                showToast(`Sala ${code} criada! Compartilhe o link com os alunos.`, 'success');
+            } catch (err) {
+                console.error(err);
+                showToast('Erro ao criar sala: ' + err.message, 'error');
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        async function handleJoinRoom(e) {
+            e.preventDefault();
+            if (!db || !state.userId) {
+                showToast('Aguarde a conexão com o servidor.', 'warning');
+                return;
+            }
+
+            const studentName = document.getElementById('student-name-input').value.trim();
+            const code = document.getElementById('room-code-input').value.trim().toUpperCase();
+
+            if (!studentName || code.length < 4) {
+                showToast('Preencha seu nome e o código válido da sala!', 'warning');
+                return;
+            }
+
+            const btn = document.getElementById('join-room-btn');
+            btn.disabled = true;
+
+            try {
+                const roomSnap = await getDoc(getRoomDocRef(code));
+                if (!roomSnap.exists()) {
+                    showToast('Sala não encontrada! Confira o código com a professora.', 'error');
+                    btn.disabled = false;
+                    return;
+                }
+
+                const roomData = roomSnap.data();
+
+                // Se a mesma conta da professora tentar entrar como aluna, cria um ID virtual para teste
+                let participantId = state.userId;
+                if (roomData.teacherId === state.userId) {
+                    participantId = `${state.userId}_aluno_${Math.floor(Math.random() * 1000)}`;
+                    state.userId = participantId;
+                }
+
+                const existingSnap = await getDoc(getPlayerDocRef(code, participantId));
+                let initialStatus = roomData.autoApprove ? 'approved' : 'pending';
+                let existingScore = 0;
+
+                if (existingSnap.exists()) {
+                    const prev = existingSnap.data();
+                    if (prev.status === 'approved') initialStatus = 'approved';
+                    existingScore = prev.totalScore || 0;
+                }
+
+                await setDoc(getPlayerDocRef(code, participantId), {
+                    uid: participantId,
+                    name: studentName,
+                    status: initialStatus, // 'pending' | 'approved' | 'rejected'
+                    totalScore: existingScore,
+                    lastRoundScore: 0,
+                    readyForRound: 1,
+                    joinedAt: Date.now()
+                }, { merge: true });
+
+                state.role = 'student';
+                state.roomCode = code;
+                state.playerName = studentName;
+                state.roomData = roomData;
+
+                subscribeToRoom(code);
+                playSound('join');
+            } catch (err) {
+                console.error(err);
+                showToast('Erro ao entrar na sala: ' + err.message, 'error');
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        // =========================================================================
+        // 6. SINCRONIZAÇÃO EM TEMPO REAL (ONSNAPSHOT)
+        // =========================================================================
+        function subscribeToRoom(code) {
+            unsubscribeAll();
+
+            // 1. Listener do Documento da Sala
+            state.unsubRoom = onSnapshot(getRoomDocRef(code), (snap) => {
+                if (!snap.exists()) {
+                    showToast('A sala foi encerrada.', 'warning');
+                    leaveRoomLocal();
+                    return;
+                }
+                const prevStatus = state.roomData?.status;
+                state.roomData = snap.data();
+
+                // Se a professora ativou entrada automática, aprova pendentes
+                if (state.role === 'teacher' && state.roomData.autoApprove) {
+                    approveAllPendingPlayers(true);
+                }
+
+                renderCurrentState(prevStatus);
+            }, (err) => {
+                console.error('Erro listener sala:', err);
+            });
+
+            // 2. Listener dos Participantes
+            state.unsubPlayers = onSnapshot(query(getPlayersColRef(code)), (snapshot) => {
+                const updatedPlayers = {};
+                snapshot.forEach((docSnap) => {
+                    updatedPlayers[docSnap.id] = docSnap.data();
+                });
+
+                // Toca som suave na tela da professora quando chega nova solicitação
+                if (state.role === 'teacher') {
+                    const prevPending = Object.values(state.players).filter(p => p.status === 'pending').length;
+                    const newPending = Object.values(updatedPlayers).filter(p => p.status === 'pending').length;
+                    if (newPending > prevPending) {
+                        playSound('join');
+                    }
+                }
+
+                state.players = updatedPlayers;
+
+                // Se entrada automática ligada e professora conectada, aprova recém-chegados
+                if (state.role === 'teacher' && state.roomData?.autoApprove) {
+                    const hasPending = Object.values(state.players).some(p => p.status === 'pending');
+                    if (hasPending) approveAllPendingPlayers(true);
+                }
+
+                renderCurrentState();
+            }, (err) => {
+                console.error('Erro listener jogadores:', err);
+            });
+
+            // 3. Listener das Respostas Submetidas
+            state.unsubSubmissions = onSnapshot(query(getSubmissionsColRef(code)), (snapshot) => {
+                const updatedSubs = {};
+                snapshot.forEach((docSnap) => {
+                    updatedSubs[docSnap.id] = docSnap.data();
+                });
+                state.submissions = updatedSubs;
+                renderCurrentState();
+            }, (err) => {
+                console.error('Erro listener respostas:', err);
+            });
+        }
+
+        function unsubscribeAll() {
+            if (state.unsubRoom) { state.unsubRoom(); state.unsubRoom = null; }
+            if (state.unsubPlayers) { state.unsubPlayers(); state.unsubPlayers = null; }
+            if (state.unsubSubmissions) { state.unsubSubmissions(); state.unsubSubmissions = null; }
+            if (state.timerInterval) { clearInterval(state.timerInterval); state.timerInterval = null; }
+        }
+
+        function leaveRoomLocal() {
+            unsubscribeAll();
+            state.role = null;
+            state.roomCode = null;
+            state.roomData = null;
+            state.players = {};
+            state.submissions = {};
+            state.gradingDraft = {};
+            state.autoSubmittedRound = null;
+            document.getElementById('header-subtitle').textContent = 'Stop Multiplayer em Sala de Aula';
+            switchView('view-home');
+        }
+
+        // =========================================================================
+        // 7. RENDERIZAÇÃO CENTRALIZADA POR ESTADO DO JOGO
+        // =========================================================================
+        function renderCurrentState(prevStatus = null) {
+            const room = state.roomData;
+            if (!room) return;
+
+            document.getElementById('header-subtitle').textContent = `${room.teacherName} • Rodada ${room.round}`;
+
+            // Verifica aprovação do aluno
+            if (state.role === 'student') {
+                const me = state.players[state.userId];
+                if (!me || me.status === 'pending') {
+                    switchView('view-student-lobby');
+                    renderStudentLobby('pending');
+                    return;
+                }
+                if (me.status === 'rejected') {
+                    switchView('view-student-lobby');
+                    renderStudentLobby('rejected');
+                    return;
+                }
+            }
+
+            // Roteamento por status da sala
+            if (room.status === 'lobby' || room.status === 'spinning') {
+                if (state.role === 'teacher') {
+                    switchView('view-teacher-lobby');
+                    renderTeacherLobby();
+                } else {
+                    switchView('view-student-lobby');
+                    renderStudentLobby('approved');
+                }
+            } else if (room.status === 'playing') {
+                if (prevStatus !== 'playing') {
+                    playSound('start');
+                    clearStudentInputs();
+                }
+                switchView('view-playing');
+                renderPlayingView();
+            } else if (room.status === 'grading') {
+                if (prevStatus === 'playing') {
+                    playSound('stop');
+                    // Garante que o aluno envie automaticamente tudo o que digitou ao encerrar!
+                    if (state.role === 'student') {
+                        submitStudentAnswers(false);
+                    }
+                }
+                switchView('view-grading');
+                renderGradingView();
+            } else if (room.status === 'scoreboard') {
+                switchView('view-scoreboard');
+                renderScoreboardView();
+            } else if (room.status === 'podium') {
+                if (prevStatus !== 'podium') playSound('success');
+                switchView('view-podium');
+                renderPodiumView();
+            }
+        }
+
+        // =========================================================================
+        // 8. LÓGICA DO LOBBY (PROFESSORA E ALUNO)
+        // =========================================================================
+        function renderStudentLobby(studentStatus) {
+            const room = state.roomData;
+            document.getElementById('student-pending-box').classList.toggle('hidden', studentStatus !== 'pending');
+            document.getElementById('student-rejected-box').classList.toggle('hidden', studentStatus !== 'rejected');
+            document.getElementById('student-approved-box').classList.toggle('hidden', studentStatus !== 'approved');
+
+            document.getElementById('lobby-student-name').textContent = state.playerName;
+            document.getElementById('lobby-teacher-name').textContent = room.teacherName;
+            document.getElementById('approved-student-name').textContent = state.playerName;
+            document.getElementById('approved-teacher-name').textContent = room.teacherName;
+
+            const approvedList = Object.values(state.players).filter(p => p.status === 'approved');
+            document.getElementById('student-lobby-count').textContent = approvedList.length;
+            const peersContainer = document.getElementById('student-lobby-peers');
+            peersContainer.innerHTML = approvedList.map(p => `
+                <span class="px-3 py-1 rounded-xl font-bold text-xs ${p.uid === state.userId ? 'bg-emerald-500 text-white' : 'bg-white border border-slate-200 text-slate-700'}">
+                    ${p.uid === state.userId ? '⭐ ' : '🎒 '}${escapeHtml(p.name)}
+                </span>
+            `).join('');
+
+            // Efeito visual quando a professora gira a roleta
+            const spinBox = document.getElementById('student-spinning-indicator');
+            if (room.status === 'spinning') {
+                spinBox.classList.remove('hidden');
+                if (!state.studentSpinTimer) {
+                    let idx = 0;
+                    state.studentSpinTimer = setInterval(() => {
+                        document.getElementById('student-spinning-letter').textContent = ALPHABET[idx % ALPHABET.length];
+                        idx++;
+                    }, 70);
+                }
+            } else {
+                spinBox.classList.add('hidden');
+                if (state.studentSpinTimer) {
+                    clearInterval(state.studentSpinTimer);
+                    state.studentSpinTimer = null;
+                }
+            }
+        }
+
+        function renderTeacherLobby() {
+            const room = state.roomData;
+            document.getElementById('banner-teacher-name').textContent = room.teacherName;
+            document.getElementById('lobby-room-code-display').textContent = room.code;
+            document.getElementById('teacher-lobby-round-num').textContent = room.round;
+            document.getElementById('auto-approve-toggle').checked = Boolean(room.autoApprove);
+
+            const allPlayers = Object.values(state.players).sort((a, b) => (a.joinedAt || 0) - (b.joinedAt || 0));
+            const pending = allPlayers.filter(p => p.status === 'pending');
+            const approved = allPlayers.filter(p => p.status === 'approved');
+
+            document.getElementById('pending-count-badge').textContent = pending.length;
+            document.getElementById('approved-count-badge').textContent = approved.length;
+            document.getElementById('approve-all-btn').classList.toggle('hidden', pending.length < 2);
+
+            const pendingContainer = document.getElementById('pending-students-list');
+            if (pending.length === 0) {
+                pendingContainer.innerHTML = `<p class="text-sm text-slate-400 font-semibold italic py-4 text-center">Nenhuma solicitação pendente no momento...</p>`;
+            } else {
+                pendingContainer.innerHTML = pending.map(p => `
+                    <div class="flex items-center justify-between gap-2 bg-amber-50 border-2 border-amber-200 px-4 py-2.5 rounded-2xl animate-pop">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <span class="text-xl">🙋</span>
+                            <span class="font-bold text-slate-800 truncate">${escapeHtml(p.name)}</span>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button onclick="window.handlePlayerApproval('${p.uid}', 'approved')" class="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs shadow-sm transition">
+                                ✓ Aprovar
+                            </button>
+                            <button onclick="window.handlePlayerApproval('${p.uid}', 'rejected')" class="px-3 py-1.5 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold text-xs transition">
+                                ✕ Recusar
+                            </button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            const approvedContainer = document.getElementById('approved-students-list');
+            if (approved.length === 0) {
+                approvedContainer.innerHTML = `<p class="text-sm text-slate-400 font-semibold italic py-6 text-center col-span-full">Aguardando alunos entrarem na sala...</p>`;
+            } else {
+                approvedContainer.innerHTML = approved.map(p => `
+                    <div class="flex items-center justify-between bg-emerald-50/80 border-2 border-emerald-200 px-3.5 py-2.5 rounded-2xl">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="text-lg">🎒</span>
+                            <span class="font-bold text-slate-800 text-sm truncate">${escapeHtml(p.name)}</span>
+                        </div>
+                        <span class="text-xs font-extrabold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-lg shrink-0">
+                            ${p.totalScore || 0} pts
+                        </span>
+                    </div>
+                `).join('');
+            }
+
+            // Letras já sorteadas
+            const used = room.usedLetters || [];
+            const usedContainer = document.getElementById('used-letters-list');
+            if (used.length === 0) {
+                usedContainer.innerHTML = `<span class="text-xs text-slate-400 italic">Nenhuma ainda</span>`;
+            } else {
+                usedContainer.innerHTML = used.map(l => `
+                    <span class="w-7 h-7 rounded-lg bg-slate-200 text-slate-600 font-display font-bold text-sm flex items-center justify-center">
+                        ${escapeHtml(l)}
+                    </span>
+                `).join('');
+            }
+
+            // Desenha a roleta no canvas
+            drawRouletteWheel(state.wheelAngle);
+            const spinBtn = document.getElementById('spin-roulette-btn');
+            spinBtn.disabled = state.isSpinningLocal || room.status === 'spinning';
+        }
+
+        window.handlePlayerApproval = async function(playerUid, newStatus) {
+            if (!state.roomCode) return;
+            try {
+                await updateDoc(getPlayerDocRef(state.roomCode, playerUid), {
+                    status: newStatus,
+                    readyForRound: state.roomData?.round || 1
+                });
+            } catch (err) {
+                showToast('Erro ao atualizar aluno: ' + err.message, 'error');
+            }
+        };
+
+        async function approveAllPendingPlayers(silent = false) {
+            const pending = Object.values(state.players).filter(p => p.status === 'pending');
+            if (pending.length === 0) return;
+            try {
+                await Promise.all(pending.map(p =>
+                    updateDoc(getPlayerDocRef(state.roomCode, p.uid), {
+                        status: 'approved',
+                        readyForRound: state.roomData?.round || 1
+                    })
+                ));
+                if (!silent) showToast(`${pending.length} aluno(s) aprovado(s)!`, 'success');
+            } catch (err) {
+                if (!silent) showToast('Erro ao aprovar todos.', 'error');
+            }
+        }
+
+        // =========================================================================
+        // 9. ROLETA INTERATIVA E SORTEIO DA LETRA
+        // =========================================================================
+        function drawRouletteWheel(rotationAngle = 0) {
+            const canvas = document.getElementById('roulette-canvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            const cx = canvas.width / 2;
+            const cy = canvas.height / 2;
+            const radius = cx - 6;
+            const used = state.roomData?.usedLetters || [];
+            const available = ALPHABET.filter(l => !used.includes(l));
+            const lettersToDraw = available.length > 0 ? available : ALPHABET;
+            const sliceAngle = (2 * Math.PI) / lettersToDraw.length;
+
+            const palette = ['#38bdf8', '#a855f7', '#fbbf24', '#34d399', '#f43f5e', '#6366f1'];
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.rotate(rotationAngle);
+
+            lettersToDraw.forEach((letter, i) => {
+                const startAngle = i * sliceAngle;
+                const endAngle = startAngle + sliceAngle;
+
+                ctx.beginPath();
+                ctx.moveTo(0, 0);
+                ctx.arc(0, 0, radius, startAngle, endAngle);
+                ctx.closePath();
+                ctx.fillStyle = palette[i % palette.length];
+                ctx.fill();
+                ctx.lineWidth = 2;
+                ctx.strokeStyle = '#ffffff';
+                ctx.stroke();
+
+                // Desenha letra
+                ctx.save();
+                ctx.rotate(startAngle + sliceAngle / 2);
+                ctx.textAlign = 'right';
+                ctx.textBaseline = 'middle';
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 16px Fredoka, sans-serif';
+                ctx.fillText(letter, radius - 14, 0);
+                ctx.restore();
+            });
+
+            ctx.restore();
+        }
+
+        async function handleSpinRoulette() {
+            if (state.isSpinningLocal || !state.roomData) return;
+
+            const approvedPlayers = Object.values(state.players).filter(p => p.status === 'approved');
+            if (approvedPlayers.length === 0) {
+                showToast('Aprove pelo menos 1 aluno antes de girar a roleta!', 'warning');
+                return;
+            }
+
+            const used = state.roomData.usedLetters || [];
+            let available = ALPHABET.filter(l => !used.includes(l));
+            let resetUsed = false;
+
+            if (available.length === 0) {
+                available = [...ALPHABET];
+                resetUsed = true;
+            }
+
+            // Escolhe a letra vencedora aleatoriamente
+            const chosenIndex = Math.floor(Math.random() * available.length);
+            const chosenLetter = available[chosenIndex];
+
+            state.isSpinningLocal = true;
+            document.getElementById('spin-roulette-btn').disabled = true;
+
+            try {
+                // Notifica os alunos que a roleta começou a girar
+                await updateDoc(getRoomDocRef(state.roomCode), {
+                    status: 'spinning'
+                });
+
+                // Calcula ângulo final para alinhar com o ponteiro no topo (-Math.PI / 2)
+                const sliceAngle = (2 * Math.PI) / available.length;
+                const targetSliceCenter = chosenIndex * sliceAngle + sliceAngle / 2;
+                const extraSpins = 5 * 2 * Math.PI;
+                const finalAngle = extraSpins + (-Math.PI / 2 - targetSliceCenter);
+                const startAngle = state.wheelAngle % (2 * Math.PI);
+                const durationMs = 2800;
+                const startTime = performance.now();
+                let lastTickSlice = -1;
+
+                await new Promise((resolve) => {
+                    function step(now) {
+                        const elapsed = now - startTime;
+                        const progress = Math.min(elapsed / durationMs, 1);
+                        // Ease-out cúbico
+                        const ease = 1 - Math.pow(1 - progress, 3);
+                        const currentAngle = startAngle + (finalAngle - startAngle) * ease;
+                        state.wheelAngle = currentAngle;
+                        drawRouletteWheel(currentAngle);
+
+                        // Calcula letra sob o ponteiro
+                        const normalized = ((-Math.PI / 2 - currentAngle) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
+                        const currentIdx = Math.floor(normalized / sliceAngle) % available.length;
+                        document.getElementById('roulette-center-badge').textContent = available[currentIdx];
+
+                        if (currentIdx !== lastTickSlice) {
+                            lastTickSlice = currentIdx;
+                            playSound('tick');
+                        }
+
+                        if (progress < 1) {
+                            requestAnimationFrame(step);
+                        } else {
+                            document.getElementById('roulette-center-badge').textContent = chosenLetter;
+                            resolve();
+                        }
+                    }
+                    requestAnimationFrame(step);
+                });
+
+                // Pequena pausa dramática mostrando a letra sorteada
+                await new Promise(r => setTimeout(r, 650));
+
+                const updatedUsed = resetUsed ? [chosenLetter] : [...used, chosenLetter];
+                const roundEndTimeMs = Date.now() + ROUND_DURATION_SECONDS * 1000;
+
+                // Inicia a rodada para toda a sala
+                await updateDoc(getRoomDocRef(state.roomCode), {
+                    status: 'playing',
+                    currentLetter: chosenLetter,
+                    usedLetters: updatedUsed,
+                    roundEndTimeMs,
+                    stopReason: ''
+                });
+            } catch (err) {
+                console.error(err);
+                showToast('Erro ao sortear letra: ' + err.message, 'error');
+            } finally {
+                state.isSpinningLocal = false;
+            }
+        }
+
+        // =========================================================================
+        // 10. TELA DE JOGO (CRONÔMETRO SINCRONIZADO, CAMPOS E STOP GLOBAL)
+        // =========================================================================
+        function clearStudentInputs() {
+            document.querySelectorAll('.adedonha-input').forEach(input => {
+                input.value = '';
+                input.disabled = false;
+            });
+            const stopBtn = document.getElementById('stop-round-btn');
+            if (stopBtn) stopBtn.disabled = false;
+            state.autoSubmittedRound = null;
+        }
+
+        function renderPlayingView() {
+            const room = state.roomData;
+            document.getElementById('playing-letter-display').textContent = room.currentLetter;
+            document.getElementById('playing-letter-inline').textContent = room.currentLetter;
+            document.getElementById('playing-round-num').textContent = room.round;
+
+            const isTeacher = state.role === 'teacher';
+            document.getElementById('student-play-area').classList.toggle('hidden', isTeacher);
+            document.getElementById('teacher-play-area').classList.toggle('hidden', !isTeacher);
+
+            if (isTeacher) {
+                document.getElementById('playing-role-title').textContent = `Acompanhando a turma • Letra ${room.currentLetter}`;
+                const approved = Object.values(state.players).filter(p => p.status === 'approved');
+                document.getElementById('playing-students-count').textContent = approved.length;
+                document.getElementById('playing-students-badges').innerHTML = approved.map(p => `
+                    <span class="px-3 py-1.5 rounded-xl bg-purple-50 border border-purple-200 text-purple-800 font-bold text-xs">
+                        ✍️ ${escapeHtml(p.name)}
+                    </span>
+                `).join('');
+            } else {
+                document.getElementById('playing-role-title').innerHTML = `Preencha rápido com a letra <span class="text-orange-600">${escapeHtml(room.currentLetter)}</span>!`;
+            }
+
+            startSyncedTimer();
+        }
+
+        function startSyncedTimer() {
+            if (state.timerInterval) clearInterval(state.timerInterval);
+
+            const updateClock = () => {
+                const room = state.roomData;
+                if (!room || room.status !== 'playing') {
+                    clearInterval(state.timerInterval);
+                    return;
+                }
+
+                const remainingMs = Math.max(0, (room.roundEndTimeMs || 0) - Date.now());
+                const totalSec = Math.ceil(remainingMs / 1000);
+                const mins = String(Math.floor(totalSec / 60)).padStart(2, '0');
+                const secs = String(totalSec % 60).padStart(2, '0');
+
+                const timerEl = document.getElementById('timer-display');
+                timerEl.textContent = `${mins}:${secs}`;
+
+                if (totalSec <= 15) {
+                    timerEl.classList.remove('text-emerald-400', 'text-amber-400');
+                    timerEl.classList.add('text-rose-500');
+                } else if (totalSec <= 40) {
+                    timerEl.classList.remove('text-emerald-400', 'text-rose-500');
+                    timerEl.classList.add('text-amber-400');
+                } else {
+                    timerEl.classList.remove('text-amber-400', 'text-rose-500');
+                    timerEl.classList.add('text-emerald-400');
+                }
+
+                // Se zerar o tempo de 2 minutos, encerra automaticamente
+                if (remainingMs <= 0) {
+                    clearInterval(state.timerInterval);
+                    handleTimeExpired();
+                }
+            };
+
+            updateClock();
+            state.timerInterval = setInterval(updateClock, 250);
+        }
+
+        async function handleTimeExpired() {
+            const room = state.roomData;
+            if (!room || room.status !== 'playing') return;
+
+            if (state.role === 'student') {
+                await submitStudentAnswers(false);
+            }
+
+            // O primeiro cliente (ou a professora) muda o status da sala para 'grading'
+            try {
+                await updateDoc(getRoomDocRef(state.roomCode), {
+                    status: 'grading',
+                    stopReason: '⏰ O tempo de 2 minutos acabou!'
+                });
+            } catch (err) {
+                // Outro cliente pode já ter atualizado simultaneamente
+            }
+        }
+
+        async function handleStudentStopClick() {
+            const room = state.roomData;
+            if (!room || room.status !== 'playing' || state.role !== 'student') return;
+
+            // Verifica se todos os 7 campos obrigatórios foram preenchidos
+            const inputs = Array.from(document.querySelectorAll('.adedonha-input'));
+            const emptyInput = inputs.find(inp => !inp.value.trim());
+            if (emptyInput) {
+                emptyInput.focus();
+                showToast('Preencha todos os 7 campos antes de apertar STOP!', 'warning');
+                return;
+            }
+
+            const stopBtn = document.getElementById('stop-round-btn');
+            stopBtn.disabled = true;
+
+            try {
+                // Salva imediatamente as respostas deste aluno e encerra a rodada para todos
+                await submitStudentAnswers(true);
+                await updateDoc(getRoomDocRef(state.roomCode), {
+                    status: 'grading',
+                    stopReason: `✋ ${state.playerName} apertou STOP!`
+                });
+            } catch (err) {
+                console.error(err);
+                stopBtn.disabled = false;
+                showToast('Erro ao acionar STOP: ' + err.message, 'error');
+            }
+        }
+
+        async function handleTeacherForceStop() {
+            if (state.role !== 'teacher' || !state.roomData) return;
+            try {
+                await updateDoc(getRoomDocRef(state.roomCode), {
+                    status: 'grading',
+                    stopReason: `🛑 ${state.roomData.teacherName} encerrou a rodada!`
+                });
+            } catch (err) {
+                showToast('Erro ao encerrar rodada: ' + err.message, 'error');
+            }
+        }
+
+        async function submitStudentAnswers(calledStop = false) {
+            const room = state.roomData;
+            if (!room || state.role !== 'student') return;
+
+            // Evita envio duplicado na mesma rodada
+            if (state.autoSubmittedRound === room.round && !calledStop) return;
+            state.autoSubmittedRound = room.round;
+
+            // Trava os campos na tela
+            document.querySelectorAll('.adedonha-input').forEach(inp => { inp.disabled = true; });
+            const stopBtn = document.getElementById('stop-round-btn');
+            if (stopBtn) stopBtn.disabled = true;
+
+            const answers = {};
+            CATEGORIES.forEach(cat => {
+                const input = document.getElementById(`field-${cat.key}`);
+                answers[cat.key] = input ? input.value.trim() : '';
+            });
+
+            try {
+                await setDoc(getSubmissionDocRef(state.roomCode, room.round, state.userId), {
+                    uid: state.userId,
+                    playerName: state.playerName,
+                    round: room.round,
+                    letter: room.currentLetter,
+                    answers,
+                    calledStop,
+                    submittedAt: Date.now()
+                }, { merge: true });
+            } catch (err) {
+                console.error('Erro ao enviar respostas:', err);
+            }
+        }
+
+        // =========================================================================
+        // 11. CORREÇÃO EXCLUSIVA DA PROFESSORA E PONTUAÇÃO (0, 5, 10)
+        // =========================================================================
+        function renderGradingView() {
+            const room = state.roomData;
+            const isTeacher = state.role === 'teacher';
+
+            document.getElementById('student-grading-wait').classList.toggle('hidden', isTeacher);
+            document.getElementById('teacher-grading-panel').classList.toggle('hidden', !isTeacher);
+
+            if (!isTeacher) {
+                // Tela privada do aluno: mostra apenas o motivo do encerramento e suas próprias respostas
+                document.getElementById('stop-caller-badge').textContent = room.stopReason || 'STOP! Rodada Encerrada';
+                document.getElementById('grading-teacher-name').textContent = room.teacherName;
+                document.getElementById('my-answers-letter').textContent = room.currentLetter;
+
+                const mySubKey = `r${room.round}_${state.userId}`;
+                const mySub = state.submissions[mySubKey];
+                const listEl = document.getElementById('my-submitted-answers-list');
+
+                listEl.innerHTML = CATEGORIES.map(cat => {
+                    const val = mySub?.answers?.[cat.key] || document.getElementById(`field-${cat.key}`)?.value.trim() || '';
+                    return `
+                        <div class="bg-white px-3 py-2 rounded-xl border border-sky-200 flex items-center justify-between gap-2">
+                            <span class="text-xs font-extrabold text-slate-500">${cat.icon} ${cat.label}:</span>
+                            <span class="font-bold text-slate-800 truncate">${val ? escapeHtml(val) : '<em class="text-slate-400">Em branco</em>'}</span>
+                        </div>
+                    `;
+                }).join('');
+                return;
+            }
+
+            // Tela exclusiva da Professora
+            document.getElementById('grading-letter-display').textContent = room.currentLetter;
+            document.getElementById('teacher-stop-reason-badge').textContent = room.stopReason || 'Rodada encerrada';
+
+            const approvedPlayers = Object.values(state.players)
+                .filter(p => p.status === 'approved')
+                .sort((a, b) => a.name.localeCompare(b.name));
+
+            // Calcula sugestões automáticas de pontos (0, 5 ou 10) apenas na primeira abertura da correção da rodada
+            const draftRoundPrefix = `r${room.round}_`;
+            const hasDraftForRound = Object.keys(state.gradingDraft).some(k => k.startsWith(draftRoundPrefix));
+
+            if (!hasDraftForRound) {
+                computeAutoSuggestedScores(room, approvedPlayers);
+            }
+
+            const container = document.getElementById('grading-categories-container');
+            container.innerHTML = CATEGORIES.map(cat => {
+                const rowsHtml = approvedPlayers.map(player => {
+                    const sub = state.submissions[`r${room.round}_${player.uid}`];
+                    const rawAnswer = sub?.answers?.[cat.key] || '';
+                    const draftKey = `r${room.round}_${player.uid}_${cat.key}`;
+                    const currentPts = state.gradingDraft[draftKey] ?? 0;
+
+                    return `
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-2xl bg-slate-50 border-2 ${currentPts === 10 ? 'border-emerald-300 bg-emerald-50/40' : currentPts === 5 ? 'border-amber-300 bg-amber-50/40' : 'border-slate-200'}">
+                            <div class="flex-1 min-w-0">
+                                <span class="text-xs font-extrabold text-slate-500 block">🎒 ${escapeHtml(player.name)}</span>
+                                <span class="text-lg font-bold ${rawAnswer ? 'text-slate-900' : 'text-slate-400 italic'} break-words">
+                                    ${rawAnswer ? escapeHtml(rawAnswer) : '(Em branco)'}
+                                </span>
+                            </div>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <button type="button" onclick="window.setAnswerScore('${draftKey}', 10)"
+                                    class="px-3.5 py-2 rounded-xl font-extrabold text-xs sm:text-sm transition ${currentPts === 10 ? 'bg-emerald-500 text-white shadow-md scale-105' : 'bg-white border border-slate-300 text-slate-600 hover:bg-emerald-50'}">
+                                    10 pts
+                                </button>
+                                <button type="button" onclick="window.setAnswerScore('${draftKey}', 5)"
+                                    class="px-3.5 py-2 rounded-xl font-extrabold text-xs sm:text-sm transition ${currentPts === 5 ? 'bg-amber-400 text-slate-900 shadow-md scale-105' : 'bg-white border border-slate-300 text-slate-600 hover:bg-amber-50'}">
+                                    5 pts
+                                </button>
+                                <button type="button" onclick="window.setAnswerScore('${draftKey}', 0)"
+                                    class="px-3.5 py-2 rounded-xl font-extrabold text-xs sm:text-sm transition ${currentPts === 0 ? 'bg-rose-500 text-white shadow-md scale-105' : 'bg-white border border-slate-300 text-slate-600 hover:bg-rose-50'}">
+                                    0 pts
+                                </button>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+
+                return `
+                    <div class="bg-white rounded-3xl p-5 shadow-md border-3 border-${cat.color}-200">
+                        <h3 class="text-lg sm:text-xl font-bold text-slate-800 mb-3 flex items-center gap-2">
+                            <span class="text-2xl">${cat.icon}</span>
+                            <span>${cat.label}</span>
+                        </h3>
+                        <div class="space-y-2.5">
+                            ${rowsHtml || '<p class="text-sm text-slate-400 italic">Nenhum aluno na sala.</p>'}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function computeAutoSuggestedScores(room, approvedPlayers) {
+            CATEGORIES.forEach(cat => {
+                // Conta frequência de cada resposta válida normalizada
+                const freqMap = {};
+                const validNormalizedByPlayer = {};
+
+                approvedPlayers.forEach(p => {
+                    const sub = state.submissions[`r${room.round}_${p.uid}`];
+                    const raw = sub?.answers?.[cat.key] || '';
+                    if (raw && startsWithLetter(raw, room.currentLetter)) {
+                        const norm = normalizeAnswer(raw);
+                        validNormalizedByPlayer[p.uid] = norm;
+                        freqMap[norm] = (freqMap[norm] || 0) + 1;
+                    } else {
+                        validNormalizedByPlayer[p.uid] = null;
+                    }
+                });
+
+                approvedPlayers.forEach(p => {
+                    const draftKey = `r${room.round}_${p.uid}_${cat.key}`;
+                    const norm = validNormalizedByPlayer[p.uid];
+                    if (!norm) {
+                        state.gradingDraft[draftKey] = 0;
+                    } else if (freqMap[norm] > 1) {
+                        state.gradingDraft[draftKey] = 5;
+                    } else {
+                        state.gradingDraft[draftKey] = 10;
+                    }
+                });
+            });
+        }
+
+        window.setAnswerScore = function(draftKey, points) {
+            state.gradingDraft[draftKey] = points;
+            renderGradingView();
+        };
+
+        async function handleConfirmRoundScores() {
+            const room = state.roomData;
+            if (!room || state.role !== 'teacher') return;
+
+            const btn = document.getElementById('confirm-scores-btn');
+            btn.disabled = true;
+
+            try {
+                const approvedPlayers = Object.values(state.players).filter(p => p.status === 'approved');
+                const nextRound = room.round + 1;
+
+                await Promise.all(approvedPlayers.map(player => {
+                    let roundTotal = 0;
+                    CATEGORIES.forEach(cat => {
+                        const draftKey = `r${room.round}_${player.uid}_${cat.key}`;
+                        roundTotal += (state.gradingDraft[draftKey] ?? 0);
+                    });
+
+                    const newAccumulated = (player.totalScore || 0) + roundTotal;
+                    return updateDoc(getPlayerDocRef(state.roomCode, player.uid), {
+                        lastRoundScore: roundTotal,
+                        totalScore: newAccumulated
+                    });
+                }));
+
+                await updateDoc(getRoomDocRef(state.roomCode), {
+                    status: 'scoreboard',
+                    nextRoundTarget: nextRound
+                });
+
+                playSound('success');
+                showToast('Pontuação confirmada e enviada para a turma!', 'success');
+            } catch (err) {
+                console.error(err);
+                showToast('Erro ao salvar pontuação: ' + err.message, 'error');
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        // =========================================================================
+        // 12. PLACAR GERAL E CONSENSO PARA PRÓXIMA RODADA
+        // =========================================================================
+        function renderScoreboardView() {
+            const room = state.roomData;
+            const isTeacher = state.role === 'teacher';
+            const targetNextRound = room.nextRoundTarget || (room.round + 1);
+
+            document.getElementById('scoreboard-round-num').textContent = room.round;
+            document.getElementById('teacher-scoreboard-actions').classList.toggle('hidden', !isTeacher);
+            document.getElementById('teacher-scoreboard-actions').classList.toggle('flex', isTeacher);
+
+            document.getElementById('student-next-round-box').classList.toggle('hidden', isTeacher);
+            document.getElementById('teacher-next-round-box').classList.toggle('hidden', !isTeacher);
+            document.getElementById('teacher-next-round-box').classList.toggle('flex', isTeacher);
+
+            const approvedPlayers = Object.values(state.players)
+                .filter(p => p.status === 'approved')
+                .sort((a, b) => (b.totalScore || 0) - (a.totalScore || 0));
+
+            // Renderiza ranking
+            const listEl = document.getElementById('scoreboard-list');
+            listEl.innerHTML = approvedPlayers.map((p, index) => {
+                const medal = index === 0 ? '🥇' : index === 1 ? '🥈' : index === 2 ? '🥉' : `${index + 1}º`;
+                const isMe = p.uid === state.userId;
+                return `
+                    <div class="flex items-center justify-between gap-3 p-4 rounded-2xl border-2 ${isMe ? 'bg-sky-50 border-sky-400' : 'bg-slate-50 border-slate-200'}">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <span class="w-10 h-10 rounded-xl bg-white border border-slate-200 flex items-center justify-center font-display font-bold text-xl shrink-0">
+                                ${medal}
+                            </span>
+                            <div class="min-w-0">
+                                <p class="font-bold text-slate-800 text-base sm:text-lg truncate">
+                                    ${escapeHtml(p.name)} ${isMe ? '<span class="text-xs text-sky-600 font-extrabold">(Você)</span>' : ''}
+                                </p>
+                                <p class="text-xs font-extrabold text-emerald-600">
+                                    +${p.lastRoundScore || 0} pts nesta rodada
+                                </p>
+                            </div>
+                        </div>
+                        <div class="text-right shrink-0">
+                            <span class="font-display text-2xl sm:text-3xl font-bold text-indigo-700">${p.totalScore || 0}</span>
+                            <span class="block text-[10px] font-extrabold uppercase text-slate-400">Pontos Totais</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // Consenso para próxima rodada
+            const readyPlayers = approvedPlayers.filter(p => (p.readyForRound || 1) >= targetNextRound);
+            const allReady = approvedPlayers.length > 0 && readyPlayers.length >= approvedPlayers.length;
+
+            if (!isTeacher) {
+                const me = state.players[state.userId];
+                const amIReady = me && (me.readyForRound || 1) >= targetNextRound;
+                document.getElementById('student-ready-next-btn').classList.toggle('hidden', amIReady);
+                document.getElementById('student-ready-confirmed-msg').classList.toggle('hidden', !amIReady);
+            } else {
+                document.getElementById('ready-progress-text').textContent = `${readyPlayers.length} de ${approvedPlayers.length} participantes`;
+                document.getElementById('ready-students-pills').innerHTML = approvedPlayers.map(p => {
+                    const isReady = (p.readyForRound || 1) >= targetNextRound;
+                    return `
+                        <span class="px-2.5 py-1 rounded-xl text-xs font-bold ${isReady ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' : 'bg-white text-slate-400 border border-slate-200'}">
+                            ${isReady ? '✅' : '⏳'} ${escapeHtml(p.name)}
+                        </span>
+                    `;
+                }).join('');
+
+                const nextBtn = document.getElementById('next-round-roulette-btn');
+                nextBtn.disabled = !allReady;
+
+                const forceBtn = document.getElementById('force-ready-all-btn');
+                forceBtn.classList.toggle('hidden', allReady || approvedPlayers.length === 0);
+            }
+        }
+
+        async function handleStudentReadyNext() {
+            const room = state.roomData;
+            if (!room || state.role !== 'student') return;
+            const targetNextRound = room.nextRoundTarget || (room.round + 1);
+            try {
+                await updateDoc(getPlayerDocRef(state.roomCode, state.userId), {
+                    readyForRound: targetNextRound
+                });
+                playSound('join');
+            } catch (err) {
+                showToast('Erro ao confirmar prontidão: ' + err.message, 'error');
+            }
+        }
+
+        async function handleAdvanceToNextRoundLobby() {
+            const room = state.roomData;
+            if (!room || state.role !== 'teacher') return;
+            const nextRound = room.nextRoundTarget || (room.round + 1);
+            try {
+                await updateDoc(getRoomDocRef(state.roomCode), {
+                    status: 'lobby',
+                    round: nextRound,
+                    currentLetter: '',
+                    stopReason: ''
+                });
+            } catch (err) {
+                showToast('Erro ao avançar rodada: ' + err.message, 'error');
+            }
+        }
+
+        // =========================================================================
+        // 13. PÓDIO FINAL E EXPORTAÇÃO DO PLACAR
+        // =========================================================================
+        async function handleEndGameToPodium() {
+            const ok = await showConfirmModal(
+                'Encerrar o Jogo?',
+                'Deseja finalizar a partida agora e exibir o Pódio Final com os campeões da turma?'
+            );
+            if (!ok) return;
+
+            try {
+                await updateDoc(getRoomDocRef(state.roomCode), {
+                    status: 'podium'
+                });
+            } catch (err) {
+                showToast('Erro ao encerrar jogo: ' + err.message, 'error');
+            }
+        }
+
+        function renderPodiumView() {
+            const approvedPlayers = Object.values(state.players)
+                .filter(p => p.status === 'approved')
+                .sort((a, b) => (b.totalScore || 0) - (a.totalScore || 0));
+
+            const top3 = approvedPlayers.slice(0, 3);
+            // Ordem visual de pódio: 2º, 1º, 3º
+            const podiumOrder = [top3[1], top3[0], top3[2]].filter(Boolean);
+
+            const podiumContainer = document.getElementById('podium-top3-container');
+            podiumContainer.innerHTML = podiumOrder.map(player => {
+                const rank = approvedPlayers.indexOf(player) + 1;
+                const heights = { 1: 'h-40 bg-gradient-to-t from-amber-400 to-yellow-300 border-amber-500', 2: 'h-28 bg-gradient-to-t from-slate-300 to-slate-200 border-slate-400', 3: 'h-24 bg-gradient-to-t from-orange-300 to-amber-200 border-orange-400' };
+                const icons = { 1: '👑', 2: '🥈', 3: '🥉' };
+                return `
+                    <div class="flex flex-col items-center w-28 sm:w-36">
+                        <span class="text-3xl mb-1">${icons[rank]}</span>
+                        <p class="font-bold text-slate-800 text-sm sm:text-base truncate w-full px-1">${escapeHtml(player.name)}</p>
+                        <p class="font-display font-bold text-indigo-700 text-lg mb-2">${player.totalScore || 0} pts</p>
+                        <div class="w-full ${heights[rank]} rounded-t-2xl border-t-4 border-x-4 flex items-center justify-center font-display font-bold text-3xl text-slate-800 shadow-inner">
+                            ${rank}º
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            const fullList = document.getElementById('podium-full-list');
+            fullList.innerHTML = approvedPlayers.map((p, i) => `
+                <div class="flex items-center justify-between px-4 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 font-bold text-sm">
+                    <span>${i + 1}º lugar — ${escapeHtml(p.name)}</span>
+                    <span class="text-indigo-700 font-display text-base">${p.totalScore || 0} pontos</span>
+                </div>
+            `).join('');
+        }
+
+        function handleDownloadSummary() {
+            const room = state.roomData;
+            if (!room) return;
+            const approvedPlayers = Object.values(state.players)
+                .filter(p => p.status === 'approved')
+                .sort((a, b) => (b.totalScore || 0) - (a.totalScore || 0));
+
+            let txt = `==============================================\n`;
+            txt += `  ADEDONHA ESCOLAR ONLINE - RESUMO DO PLACAR\n`;
+            txt += `==============================================\n`;
+            txt += `Anfitriã: ${room.teacherName}\n`;
+            txt += `Sala: ${room.code} | Rodadas jogadas: ${room.round}\n`;
+            txt += `Letras sorteadas: ${(room.usedLetters || []).join(', ')}\n\n`;
+            txt += `CLASSIFICAÇÃO FINAL:\n`;
+            approvedPlayers.forEach((p, idx) => {
+                txt += `${idx + 1}º lugar: ${p.name} — ${p.totalScore || 0} pontos\n`;
+            });
+            txt += `==============================================\n`;
+
+            const blob = new Blob([txt], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `placar-adedonha-${room.code}.txt`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        // =========================================================================
+        // 14. EVENT LISTENERS DA INTERFACE
+        // =========================================================================
+        function bindEvents() {
+            document.getElementById('create-room-form').addEventListener('submit', handleCreateRoom);
+            document.getElementById('join-room-form').addEventListener('submit', handleJoinRoom);
+
+            // Copiar Link
+            document.getElementById('header-copy-link-btn').addEventListener('click', () => {
+                if (state.roomCode) copyTextToClipboard(getShareLink(state.roomCode));
+            });
+            document.getElementById('lobby-copy-link-btn').addEventListener('click', () => {
+                if (state.roomCode) copyTextToClipboard(getShareLink(state.roomCode));
+            });
+
+            // Som
+            document.getElementById('toggle-sound-btn').addEventListener('click', () => {
+                state.soundEnabled = !state.soundEnabled;
+                document.getElementById('toggle-sound-btn').textContent = state.soundEnabled ? '🔊' : '🔇';
+                showToast(state.soundEnabled ? 'Sons ativados' : 'Sons silenciados', 'info');
+            });
+
+            // Sair da Sala
+            document.getElementById('leave-room-btn').addEventListener('click', async () => {
+                const ok = await showConfirmModal('Sair da Sala?', 'Você voltará para a tela inicial do jogo.');
+                if (ok) leaveRoomLocal();
+            });
+            document.getElementById('back-to-home-btn').addEventListener('click', leaveRoomLocal);
+            document.getElementById('podium-home-btn').addEventListener('click', leaveRoomLocal);
+
+            // Aprovações no Lobby da Professora
+            document.getElementById('approve-all-btn').addEventListener('click', () => approveAllPendingPlayers(false));
+            document.getElementById('auto-approve-toggle').addEventListener('change', async (e) => {
+                if (!state.roomCode || state.role !== 'teacher') return;
+                const enabled = e.target.checked;
+                await updateDoc(getRoomDocRef(state.roomCode), { autoApprove: enabled });
+                if (enabled) approveAllPendingPlayers(true);
+                showToast(enabled ? 'Entrada automática ativada!' : 'Entrada automática desativada.', 'info');
+            });
+
+            // Roleta
+            document.getElementById('spin-roulette-btn').addEventListener('click', handleSpinRoulette);
+
+            // Jogo & STOP
+            document.getElementById('stop-round-btn').addEventListener('click', handleStudentStopClick);
+            document.getElementById('teacher-force-stop-btn').addEventListener('click', handleTeacherForceStop);
+
+            // Correção
+            document.getElementById('confirm-scores-btn').addEventListener('click', handleConfirmRoundScores);
+
+            // Consenso Próxima Rodada
+            document.getElementById('student-ready-next-btn').addEventListener('click', handleStudentReadyNext);
+            document.getElementById('next-round-roulette-btn').addEventListener('click', handleAdvanceToNextRoundLobby);
+            document.getElementById('force-ready-all-btn').addEventListener('click', handleAdvanceToNextRoundLobby);
+
+            // Pódio & Exportação
+            document.getElementById('end-game-podium-btn').addEventListener('click', handleEndGameToPodium);
+            document.getElementById('download-summary-btn').addEventListener('click', handleDownloadSummary);
+
+            // Modal Firebase externo
+            document.getElementById('open-fb-modal-btn').addEventListener('click', () => {
+                const m = document.getElementById('firebase-setup-modal');
+                m.classList.remove('hidden');
+                m.classList.add('flex');
+            });
+            document.getElementById('close-fb-modal-btn').addEventListener('click', () => {
+                const m = document.getElementById('firebase-setup-modal');
+                m.classList.add('hidden');
+                m.classList.remove('flex');
+            });
+            document.getElementById('save-fb-config-btn').addEventListener('click', () => {
+                const raw = document.getElementById('firebase-config-input').value.trim();
+                try {
+                    const parsed = JSON.parse(raw);
+                    if (!parsed.apiKey || !parsed.projectId) throw new Error('JSON inválido');
+                    window.CUSTOM_FIREBASE_CONFIG = parsed;
+                    document.getElementById('firebase-setup-modal').classList.add('hidden');
+                    document.getElementById('firebase-setup-modal').classList.remove('flex');
+                    initFirebase();
+                    showToast('Firebase conectado com sucesso!', 'success');
+                } catch (e) {
+                    showToast('Cole um objeto JSON válido com apiKey e projectId.', 'error');
+                }
+            });
+        }
+
+        window.onload = function() {
+            bindEvents();
+            initFirebase();
+        };
+    </script>
+</body>
+</html>
