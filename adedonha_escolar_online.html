@@ -946,14 +946,14 @@
         // =========================================================================
         // 4. INICIALIZAÇÃO DO FIREBASE (COM SUPORTE A AMBIENTE E PUBLICAÇÃO)
         // =========================================================================
-        async function initFirebase() {
-            let firebaseConfig = null;
-
-            if (typeof __firebase_config !== 'undefined' && __firebase_config) {
-                try {
-                    firebaseConfig = JSON.parse(__firebase_config);
-                } catch (e) {
-                    console.error('Erro ao ler __firebase_config', e);
+        async function initFirebase() {const firebaseConfig = {
+  apiKey: "AIzaSyBbeTgj0qNkh4y-_JUD1QtPquI799SrXbI",
+  authDomain: "estudoepesquisa-68d59.firebaseapp.com",
+  projectId: "estudoepesquisa-68d59",
+  storageBucket: "estudoepesquisa-68d59.firebasestorage.app",
+  messagingSenderId: "871186091827",
+  appId: "1:871186091827:web:d91ab673bf17fa298b7846"
+};
                 }
             } else if (window.CUSTOM_FIREBASE_CONFIG) {
                 firebaseConfig = window.CUSTOM_FIREBASE_CONFIG;
